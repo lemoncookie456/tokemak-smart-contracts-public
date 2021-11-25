@@ -17,8 +17,9 @@ import {SafeERC20Upgradeable as SafeERC20} from "@openzeppelin/contracts-upgrade
 import {PausableUpgradeable as Pausable} from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
 import "../interfaces/events/BalanceUpdateEvent.sol";
 import "../interfaces/events/Destinations.sol";
+import "../interfaces/events/IEventSender.sol";
 
-contract EthPool is ILiquidityEthPool, Initializable, ERC20, Ownable, Pausable {
+contract EthPool is ILiquidityEthPool, Initializable, ERC20, Ownable, Pausable, IEventSender {
     using SafeMath for uint256;
     using SafeERC20 for IERC20;
     using Address for address;
@@ -180,7 +181,7 @@ contract EthPool is ILiquidityEthPool, Initializable, ERC20, Ownable, Pausable {
     }
 
     /// @dev Adjust withheldLiquidity and requestedWithdrawal if sender does not have sufficient unlocked balance for the transfer
-    function transfer(address recipient, uint256 amount) public override returns (bool) {
+    function transfer(address recipient, uint256 amount) public override whenNotPaused nonReentrant returns (bool) {
         preTransferAdjustWithheldLiquidity(msg.sender, amount);
         (bool success) = super.transfer(recipient, amount);
 
@@ -196,7 +197,7 @@ contract EthPool is ILiquidityEthPool, Initializable, ERC20, Ownable, Pausable {
         address sender,
         address recipient,
         uint256 amount
-    ) public override returns (bool) {
+    ) public override whenNotPaused nonReentrant returns (bool) {
         preTransferAdjustWithheldLiquidity(sender, amount);
         (bool success) = super.transferFrom(sender, recipient, amount);
 
